@@ -1,26 +1,35 @@
-// lib/widgets/note_card.dart
-// This is a STATELESS widget - just displays data
-
 import 'package:flutter/material.dart';
 import '../models/note.dart';
-
+import '../services/encryption_service.dart';
 
 class NoteCard extends StatelessWidget {
   final Note note;
   final bool isRevealed;
   final VoidCallback onTap;
   final VoidCallback onDelete;
-  
+  final VoidCallback onEdit;
+
   const NoteCard({
     super.key,
     required this.note,
     required this.isRevealed,
     required this.onTap,
     required this.onDelete,
+    required this.onEdit,
   });
-  
+
   @override
   Widget build(BuildContext context) {
+    String displayContent = note.content;
+
+    if (note.isPrivate) {
+      if (isRevealed) {
+        displayContent = EncryptionService.decryptText(note.content);
+      } else {
+        displayContent = note.maskedContent;
+      }
+    }
+
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       color: note.isPrivate ? Colors.amber[50] : Colors.white,
@@ -39,12 +48,17 @@ class NoteCard extends StatelessWidget {
                       size: 18,
                       color: Colors.amber[700],
                     ),
-                  if (note.isPrivate) const SizedBox(width: 8),
+                  const SizedBox(width: 8),
                   Expanded(
-                    child: Text(note.title,
+                    child: Text(
+                      note.title,
                       style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold)),
+                          fontSize: 18, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.edit, color: Colors.blue),
+                    onPressed: onEdit,
                   ),
                   IconButton(
                     icon: const Icon(Icons.delete, color: Colors.red),
@@ -53,21 +67,11 @@ class NoteCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 8),
-              Text(
-                note.isPrivate && !isRevealed
-                    ? note.maskedContent
-                    : note.content,
-                style: TextStyle(
-                  color: note.isPrivate && !isRevealed
-                      ? Colors.grey
-                      : Colors.black87,
-                ),
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-              ),
+              Text(displayContent,
+                  maxLines: 3, overflow: TextOverflow.ellipsis),
               const SizedBox(height: 8),
               Text(
-                'Created: ${_formatDate(note.createdAt)}',
+                'Created: ${note.createdAt}',
                 style: TextStyle(fontSize: 12, color: Colors.grey[600]),
               ),
             ],
@@ -75,9 +79,5 @@ class NoteCard extends StatelessWidget {
         ),
       ),
     );
-  }
-  
-  String _formatDate(DateTime date) {
-    return '${date.month}/${date.day}/${date.year} ${date.hour}:${date.minute.toString().padLeft(2, '0')}';
   }
 }
